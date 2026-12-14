@@ -6,3 +6,109 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum UserRole {
+  ADMIN
+  AGENTE
+  EMPLEADO
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  firstName String   @db.VarChar(100)
+  lastName  String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(150)
+  password  String   @db.VarChar(255)
+  role      UserRole
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  createdTask   Task[]         @relation("TaskCreator")
+  assignedTask  Task[]         @relation("TaskAgent")
+  comments      Comment[]
+  notifications Notification[]
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tasks Task[]
+}
+
+model Task {
+  id              Int          @id @default(autoincrement())
+  title           String       @db.VarChar(150)
+  description     String       @db.Text
+  status          TaskStatus   @default(OPEN)
+  priority        TaskPriority @default(MEDIUM)
+  createdById     Int
+  assignedAgentId Int?
+  categoryId      Int
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+
+  creator       User     @relation("TaskCreator", fields: [createdById], references: [id])
+  assignedAgent User?    @relation("TaskAgent", fields: [assignedAgentId], references: [id])
+  category      Category @relation(fields: [categoryId], references: [id])
+
+  comments      Comment[]
+  notifications Notification[]
+
+  @@index([createdById])
+  @@index([assignedAgentId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([priority])
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  taskId    Int
+  authorId  Int
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([taskId])
+  @@index([authorId])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  taskId    Int
+  type      String   @db.VarChar(50)
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([userId, isRead])
+}
