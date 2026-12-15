@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -17,7 +16,9 @@ import { UpdateCategoryDto } from './dto/update-category.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
+@ApiBearerAuth('access-token')
 @Controller('categories')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CategoriesController {
@@ -37,14 +38,14 @@ export class CategoriesController {
 
   // Crear categoría (ADMIN)
   @Post()
-@Roles('ADMIN', 'AGENTE')
+  @Roles('ADMIN', 'AGENTE')
   create(@Body() dto: CreateCategoryDto) {
     return this.categoriesService.create(dto);
   }
 
   // Actualizar categoría (ADMIN)
   @Patch(':id')
-@Roles('ADMIN', 'AGENTE')
+  @Roles('ADMIN', 'AGENTE')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCategoryDto,
@@ -54,7 +55,7 @@ export class CategoriesController {
 
   // Eliminar categoría (ADMIN)
   @Delete(':id')
-@Roles('ADMIN', 'AGENTE')
+  @Roles('ADMIN', 'AGENTE')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.categoriesService.remove(id);
   }
