@@ -1,0 +1,149 @@
+
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateTaskDto } from './dto/create-task.dto';
+import { TaskStatus } from '../generated/prisma/enums.js';
+
+@Injectable()
+export class TasksService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // US-10: Crear ticket
+  async create(dto: CreateTaskDto, userId: number) {
+    const category = await this.prisma.category.findUnique({
+      where: { id: dto.categoryId },
+    });
+
+    if (!category || !category.isActive) {
+      throw new NotFoundException('La categoría no existe');
+    }
+
+    if (!Number.isInteger(userId) || userId < 1) {
+      throw new BadRequestException('Usuario autenticado inválido');
+    }
+
+    return this.prisma.task.create({
+      data: {
+        title: dto.title,
+        description: dto.description,
+        priority: dto.priority,
+        categoryId: dto.categoryId,
+        createdById: userId,
+        status: TaskStatus.OPEN,
+      },
+    });
+  }
+
+  // US-11 y US-12: Listar tickets según el rol
+  async findTasks(userId: number, role: string) {
+    const where =
+      role === 'ADMIN' || role === 'AGENTE'
+        ? {}
+        : { createdById: userId };
+
+    return this.prisma.task.findMany({
+      where,
+      include: {
+        category: true,
+        creator: true,
+        assignedAgent: true,
+      },
+    });
+  }
+
+  // US-11 y US-12: Consultar ticket según el rol
+  async findTask(id: number, userId: number, role: string) {
+    const where =
+      role === 'ADMIN' || role === 'AGENTE'
+        ? { id }
+        : { id, createdById: userId };
+
+    const task = await this.prisma.task.findFirst({
+      where,
+      include: {
+        category: true,
+        creator: true,
+        assignedAgent: true,
+      },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Ticket no encontrado');
+    }
+
+    return task;
+  }
+
+  // US-13: Actualizar estado del ticket
+  async updateStatus(id: number, status: TaskStatus) {
+    const task = await this.prisma.task.findUnique({
+      where: { id },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Ticket no encontrado');
+    }
+
+    const allowedTransitions: Record<TaskStatus, TaskStatus[]> = {
+      OPEN: [TaskStatus.IN_PROGRESS],
+      IN_PROGRESS: [TaskStatus.RESOLVED],
+      RESOLVED: [TaskStatus.CLOSED],
+      CLOSED: [],
+    };
+
+    if (!allowedTransitions[task.status].includes(status)) {
+      throw new BadRequestException(
+        `No se permite cambiar el estado de ${task.status} a ${status}`,
+      );
+    }
+
+    const now = new Date();
+
+    return this.prisma.task.update({
+      where: { id },
+      data: {
+        status,
+        ...(status === TaskStatus.RESOLVED && { resolvedAt: now }),
+        ...(status === TaskStatus.CLOSED && { closedAt: now }),
+      },
+    });
+  }
+
+  // US-14: Asignar ticket a un agente
+  async assignTask(id: number, assignedAgentId: number) {
+    const task = await this.prisma.task.findUnique({
+      where: { id },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Ticket no encontrado');
+    }
+
+    const agent = await this.prisma.user.findUnique({
+      where: { id: assignedAgentId },
+    });
+
+    if (!agent || agent.role !== 'AGENTE' || !agent.isActive) {
+      throw new BadRequestException(
+        'El usuario seleccionado no existe o no es un agente activo',
+      );
+    }
+
+    return this.prisma.task.update({
+      where: { id },
+      data: {
+        assignedAgentId,
+      },
+      include: {
+        category: true,
+        creator: true,
+        assignedAgent: true,
+      },
+    });
+  }
+}
