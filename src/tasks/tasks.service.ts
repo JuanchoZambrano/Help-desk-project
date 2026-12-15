@@ -41,10 +41,13 @@ export class TasksService {
 
   // US-11 y US-12: Listar tickets según el rol
   async findTasks(userId: number, role: string) {
-    const where =
-      role === 'ADMIN' || role === 'AGENTE'
-        ? {}
-        : { createdById: userId };
+    let where = {};
+
+    if (role === 'EMPLEADO') {
+      where = { createdById: userId };
+    } else if (role === 'AGENTE') {
+      where = { assignedAgentId: userId };
+    }
 
     return this.prisma.task.findMany({
       where,
@@ -58,10 +61,17 @@ export class TasksService {
 
   // US-11 y US-12: Consultar ticket según el rol
   async findTask(id: number, userId: number, role: string) {
-    const where =
-      role === 'ADMIN' || role === 'AGENTE'
-        ? { id }
-        : { id, createdById: userId };
+    let where: {
+      id: number;
+      createdById?: number;
+      assignedAgentId?: number;
+    } = { id };
+
+    if (role === 'EMPLEADO') {
+      where.createdById = userId;
+    } else if (role === 'AGENTE') {
+      where.assignedAgentId = userId;
+    }
 
     const task = await this.prisma.task.findFirst({
       where,
