@@ -5,10 +5,14 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 @Injectable()
 export class CommentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   async findAgentComments(userId: number) {
     return this.prisma.comment.findMany({
@@ -46,6 +50,8 @@ export class CommentsService {
       where: { id: dto.taskId },
       select: {
         id: true,
+        title: true,
+        createdById: true,
         assignedAgentId: true,
       },
     });
@@ -60,7 +66,7 @@ export class CommentsService {
       );
     }
 
-    return this.prisma.comment.create({
+    const comment = await this.prisma.comment.create({
       data: {
         content: dto.content,
         taskId: dto.taskId,
@@ -82,6 +88,18 @@ export class CommentsService {
         },
       },
     });
+
+    // Evitar notificar al usuario que escribió el comentario.
+    if (task.createdById !== userId) {
+      await this.notificationsService.create({
+        userId: task.createdById,
+        taskId: task.id,
+        type: 'COMMENT_CREATED',
+        message: `Se ha agregado un nuevo comentario a tu tarea: ${task.title}.`,
+      });
+    }
+
+    return comment;
   }
 
   async findAll() {

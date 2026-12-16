@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   Injectable,
@@ -8,10 +7,14 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTaskDto } from './dto/create-task.dto.js';
 import { TaskStatus } from '../generated/prisma/enums.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {}
 
   // US-10: Crear ticket
   async create(dto: CreateTaskDto, userId: number) {
@@ -27,7 +30,7 @@ export class TasksService {
       throw new BadRequestException('Usuario autenticado inválido');
     }
 
-    return this.prisma.task.create({
+    const task = await this.prisma.task.create({
       data: {
         title: dto.title,
         description: dto.description,
@@ -37,6 +40,15 @@ export class TasksService {
         status: TaskStatus.OPEN,
       },
     });
+
+    await this.notificationsService.create({
+      userId: userId,
+      taskId: task.id,
+      type: 'TASK_CREATED',
+      message: `Has creado una nueva tarea: ${task.title}`,
+    });
+
+    return task;
   }
 
   // US-11 y US-12: Listar tickets según el rol
@@ -114,7 +126,7 @@ export class TasksService {
 
     const now = new Date();
 
-    return this.prisma.task.update({
+    const updatedTask = await this.prisma.task.update({
       where: { id },
       data: {
         status,
@@ -122,6 +134,15 @@ export class TasksService {
         ...(status === TaskStatus.CLOSED && { closedAt: now }),
       },
     });
+
+    await this.notificationsService.create({
+      userId: task.createdById,
+      taskId: task.id,
+      type: 'TASK_STATUS_CHANGED',
+      message: `El estado de tu tarea "${task.title}" cambió de ${task.status} a ${status}.`,
+    });
+
+    return updatedTask;
   }
 
   // US-14: Asignar ticket a un agente
@@ -144,16 +165,29 @@ export class TasksService {
       );
     }
 
-    return this.prisma.task.update({
+    const updatedTask = await this.prisma.task.update({
       where: { id },
       data: {
         assignedAgentId,
       },
       include: {
         category: true,
-        creator: true,
-        assignedAgent: true,
+        creator: {
+          select: { firstName: true, lastName: true, role: true, email: true },
+        },
+        assignedAgent: {
+          select: { firstName: true, lastName: true, role: true, email: true },
+        },
       },
     });
+
+    await this.notificationsService.create({
+      userId: assignedAgentId,
+      taskId: task.id,
+      type: 'TASK_ASSIGNED',
+      message: `Se te ha asignado la tarea: ${task.title}.`,
+    });
+
+    return updatedTask;
   }
 }
