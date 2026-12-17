@@ -10,6 +10,10 @@ import { TasksModule } from './tasks/tasks.module.js';
 import { CommentsModule } from './comments/comments.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { MetricsModule } from './metrics/metrics.module.js';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { LoggingInterceptor } from './common/interceptors/logging/logging.interceptor.js';
+import { ErrorsInterceptor } from './common/interceptors/errors/errors.interceptor.js';
+import { NotFoundInterceptor } from './common/interceptors/not-found/not-found.interceptor.js';
 
 @Module({
   imports: [
@@ -26,6 +30,20 @@ import { MetricsModule } from './metrics/metrics.module.js';
     MetricsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: LoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ErrorsInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: NotFoundInterceptor,
+    },
+  ],
 })
 export class AppModule {}
