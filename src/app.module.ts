@@ -9,6 +9,7 @@ import { CategoriesModule } from './categories/categories.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { CommentsModule } from './comments/comments.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
     TasksModule,
     CommentsModule,
     NotificationsModule,
+    MetricsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

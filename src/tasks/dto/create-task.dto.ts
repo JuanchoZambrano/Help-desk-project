@@ -7,13 +7,12 @@ import {
   IsInt,
   Min,
 } from 'class-validator';
-
 import { TaskPriority } from '../../generated/prisma/enums.js';
 
 export class CreateTaskDto {
   @ApiProperty({
-    description: 'Título de la tarea',
-    example: 'Arreglar PCs',
+    description: 'Título del ticket',
+    example: 'Arreglar computadoras',
     maxLength: 150,
   })
   @IsString()
@@ -22,16 +21,15 @@ export class CreateTaskDto {
   title: string;
 
   @ApiProperty({
-    description: 'Descripción detallada de la tarea',
-    example:
-      'Configurar cables de PCs en Administración.',
+    description: 'Descripción detallada del problema o solicitud',
+    example: 'La computadora del área de Administración no enciende.',
   })
   @IsString()
   @IsNotEmpty()
   description: string;
 
   @ApiProperty({
-    description: 'Nivel de prioridad de la tarea',
+    description: 'Nivel de prioridad del ticket',
     enum: TaskPriority,
     enumName: 'TaskPriority',
   })
@@ -39,7 +37,7 @@ export class CreateTaskDto {
   priority: TaskPriority;
 
   @ApiProperty({
-    description: 'ID de la categoría a la que pertenece la tarea',
+    description: 'ID de la categoría a la que pertenece el ticket',
     example: 1,
     minimum: 1,
   })

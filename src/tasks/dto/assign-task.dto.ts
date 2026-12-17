@@ -3,8 +3,9 @@ import { IsInt, Min } from 'class-validator';
 
 export class AssignTaskDto {
   @ApiProperty({
-    description: 'ID del agente al que se le asignará la tarea',
-    example: 1,
+    description:
+      'ID del usuario que será asignado como agente responsable del ticket. Debe ser un usuario AGENTE activo.',
+    example: 2,
     minimum: 1,
   })
   @IsInt()
