@@ -1,3 +1,4 @@
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
@@ -15,8 +16,8 @@ async function bootstrap() {
   const port = configService.getOrThrow<number>('PORT');
 
   const config = new DocumentBuilder()
-    .setTitle('Mi API')
-    .setDescription('Documentación de la API')
+    .setTitle('Help Desk API')
+    .setDescription('API REST para la gestión interna de solicitudes de soporte técnico.')
     .setVersion('1.0')
     .addBearerAuth(
       {
@@ -39,7 +40,7 @@ async function bootstrap() {
 
   const document = SwaggerModule.createDocument(app, config);
 
-  SwaggerModule.setup('api', app, document, {
+  SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
       filter: true,
