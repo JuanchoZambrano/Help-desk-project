@@ -3,9 +3,13 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Filtro global para estandarizar las respuestas de error
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   const configService = app.get(ConfigService);
   const port = configService.getOrThrow<number>('PORT');
@@ -34,6 +38,7 @@ async function bootstrap() {
   );
 
   const document = SwaggerModule.createDocument(app, config);
+
   SwaggerModule.setup('api', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
@@ -50,4 +55,5 @@ async function bootstrap() {
 
   console.log(`API corriendo en http://localhost:${port}`);
 }
+
 await bootstrap();

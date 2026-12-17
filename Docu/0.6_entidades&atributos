@@ -1,0 +1,259 @@
+# Help Desk Interno
+## Entidades y atributos
+
+**Estado:** Documento elaborado a partir del modelo de datos definido en `prisma/schema.prisma`.
+
+---
+
+## 1. Descripción del modelo de datos
+
+El modelo de datos del sistema Help Desk está compuesto por cinco entidades principales:
+
+| Entidad | Descripción |
+|---|---|
+| User | Almacena la información de los usuarios del sistema. |
+| Category | Representa las categorías utilizadas para clasificar los tickets. |
+| Task | Almacena las incidencias o solicitudes reportadas y su información de seguimiento. |
+| Comment | Registra los comentarios asociados a los tickets y sus autores. |
+| Notification | Almacena las notificaciones dirigidas a los usuarios y relacionadas con tickets. |
+
+El modelo utiliza PostgreSQL como sistema gestor de base de datos y Prisma como ORM.
+
+## 2. Entidad User
+
+Representa a los usuarios que utilizan el sistema, incluyendo administradores, agentes y empleados.
+
+### Atributos
+
+| Atributo | Tipo | Nulable | Restricciones y valores predeterminados |
+|---|---|---|---|
+| id | Int | No | Clave primaria. Autoincremental. |
+| firstName | String | No | Longitud máxima de 100 caracteres. |
+| lastName | String | No | Longitud máxima de 100 caracteres. |
+| email | String | No | Único. Longitud máxima de 150 caracteres. |
+| password | String | No | Longitud máxima de 255 caracteres. |
+| role | UserRole | No | Rol del usuario. |
+| isActive | Boolean | No | Valor predeterminado: `true`. |
+| createdAt | DateTime | No | Valor predeterminado: fecha y hora actuales. |
+
+### Relaciones
+
+- Un usuario puede crear múltiples tickets mediante la relación `createdTask`.
+- Un usuario puede tener asignados múltiples tickets como agente mediante `assignedTask`.
+- Un usuario puede escribir múltiples comentarios mediante `comments`.
+- Un usuario puede recibir múltiples notificaciones mediante `notifications`.
+
+## 3. Entidad Category
+
+Representa las categorías utilizadas para clasificar los tickets registrados en el sistema.
+
+### Atributos
+
+| Atributo | Tipo | Nulable | Restricciones y valores predeterminados |
+|---|---|---|---|
+| id | Int | No | Clave primaria. Autoincremental. |
+| name | String | No | Único. Longitud máxima de 100 caracteres. |
+| description | String | Sí | Texto de longitud variable. |
+| isActive | Boolean | No | Valor predeterminado: `true`. |
+| createdAt | DateTime | No | Valor predeterminado: fecha y hora actuales. |
+| updatedAt | DateTime | No | Actualizado automáticamente por Prisma. |
+
+### Relaciones
+
+- Una categoría puede estar relacionada con múltiples tickets mediante `tasks`.
+- Cada ticket pertenece a una categoría.
+
+## 4. Entidad Task
+
+Representa los tickets creados para reportar incidencias o solicitar asistencia dentro de la organización.
+
+### Atributos
+
+| Atributo | Tipo | Nulable | Restricciones y valores predeterminados |
+|---|---|---|---|
+| id | Int | No | Clave primaria. Autoincremental. |
+| title | String | No | Longitud máxima de 150 caracteres. |
+| description | String | No | Texto de longitud variable. |
+| status | TaskStatus | No | Valor predeterminado: `OPEN`. |
+| priority | TaskPriority | No | Valor predeterminado: `MEDIUM`. |
+| createdById | Int | No | Clave foránea hacia User. |
+| assignedAgentId | Int | Sí | Clave foránea hacia User. |
+| categoryId | Int | No | Clave foránea hacia Category. |
+| createdAt | DateTime | No | Valor predeterminado: fecha y hora actuales. |
+| updatedAt | DateTime | No | Actualizado automáticamente por Prisma. |
+| resolvedAt | DateTime | Sí | Fecha y hora de resolución. |
+| closedAt | DateTime | Sí | Fecha y hora de cierre. |
+
+### Relaciones
+
+- Cada ticket tiene un usuario creador mediante `creator`.
+- Cada ticket puede tener un agente asignado mediante `assignedAgent`.
+- Cada ticket pertenece a una categoría mediante `category`.
+- Un ticket puede tener múltiples comentarios mediante `comments`.
+- Un ticket puede tener múltiples notificaciones mediante `notifications`.
+
+### Claves foráneas
+
+| Atributo | Entidad relacionada | Referencia |
+|---|---|---|
+| createdById | User | User.id |
+| assignedAgentId | User | User.id |
+| categoryId | Category | Category.id |
+
+### Índices
+
+La entidad tiene índices definidos sobre:
+
+- `createdById`
+- `assignedAgentId`
+- `categoryId`
+- `status`
+- `priority`
+
+## 5. Entidad Comment
+
+Representa los comentarios que los usuarios registran durante la comunicación relacionada con un ticket.
+
+### Atributos
+
+| Atributo | Tipo | Nulable | Restricciones y valores predeterminados |
+|---|---|---|---|
+| id | Int | No | Clave primaria. Autoincremental. |
+| taskId | Int | No | Clave foránea hacia Task. |
+| authorId | Int | No | Clave foránea hacia User. |
+| content | String | No | Texto de longitud variable. |
+| createdAt | DateTime | No | Valor predeterminado: fecha y hora actuales. |
+
+### Relaciones
+
+- Cada comentario pertenece a un ticket mediante `task`.
+- Cada comentario tiene un autor asociado mediante `author`.
+- Un ticket puede tener múltiples comentarios.
+- Un usuario puede escribir múltiples comentarios.
+
+### Claves foráneas
+
+| Atributo | Entidad relacionada | Referencia |
+|---|---|---|
+| taskId | Task | Task.id |
+| authorId | User | User.id |
+
+### Índices
+
+- `taskId`
+- `authorId`
+
+### Eliminación en cascada
+
+La relación con Task establece `onDelete: Cascade`. Si se elimina físicamente un ticket, sus comentarios relacionados también se eliminan.
+
+## 6. Entidad Notification
+
+Representa las notificaciones relacionadas con los tickets y dirigidas a los usuarios del sistema.
+
+### Atributos
+
+| Atributo | Tipo | Nulable | Restricciones y valores predeterminados |
+|---|---|---|---|
+| id | Int | No | Clave primaria. Autoincremental. |
+| userId | Int | No | Clave foránea hacia User. |
+| taskId | Int | No | Clave foránea hacia Task. |
+| type | String | No | Longitud máxima de 50 caracteres. |
+| message | String | No | Texto de longitud variable. |
+| isRead | Boolean | No | Valor predeterminado: `false`. |
+| createdAt | DateTime | No | Valor predeterminado: fecha y hora actuales. |
+
+### Relaciones
+
+- Cada notificación pertenece a un usuario mediante `user`.
+- Cada notificación está relacionada con un ticket mediante `task`.
+- Un usuario puede recibir múltiples notificaciones.
+- Un ticket puede tener múltiples notificaciones.
+
+### Claves foráneas
+
+| Atributo | Entidad relacionada | Referencia |
+|---|---|---|
+| userId | User | User.id |
+| taskId | Task | Task.id |
+
+### Índices
+
+- `userId`
+- `taskId`
+- Índice compuesto: `userId` e `isRead`.
+
+### Eliminación en cascada
+
+Las relaciones con User y Task establecen `onDelete: Cascade`. Si se elimina físicamente el usuario o el ticket relacionado, también se eliminan sus notificaciones asociadas.
+
+## 7. Enumeraciones
+
+El modelo utiliza tres enumeraciones para representar valores definidos.
+
+### 7.1. UserRole
+
+Representa los roles disponibles para los usuarios.
+
+| Valor | Descripción |
+|---|---|
+| ADMIN | Administrador |
+| AGENTE | Agente de soporte |
+| EMPLEADO | Empleado |
+
+### 7.2. TaskStatus
+
+Representa los estados posibles de un ticket.
+
+| Valor | Descripción |
+|---|---|
+| OPEN | Abierto |
+| IN_PROGRESS | En proceso |
+| RESOLVED | Resuelto |
+| CLOSED | Cerrado |
+
+### 7.3. TaskPriority
+
+Representa los niveles de prioridad de un ticket.
+
+| Valor | Descripción |
+|---|---|
+| LOW | Baja |
+| MEDIUM | Media |
+| HIGH | Alta |
+| URGENT | Urgente |
+
+## 8. Resumen de relaciones entre entidades
+
+| Entidad de origen | Relación | Entidad de destino | Cardinalidad |
+|---|---|---|---|
+| User | Crea | Task | Uno a muchos |
+| User | Tiene asignados | Task | Uno a muchos |
+| Category | Clasifica | Task | Uno a muchos |
+| Task | Contiene | Comment | Uno a muchos |
+| User | Escribe | Comment | Uno a muchos |
+| User | Recibe | Notification | Uno a muchos |
+| Task | Tiene asociadas | Notification | Uno a muchos |
+
+### Resumen de cardinalidades
+
+- Un usuario puede crear varios tickets.
+- Un ticket tiene un único creador.
+- Un usuario puede tener asignados varios tickets.
+- Un ticket puede tener cero o un agente asignado.
+- Una categoría puede estar relacionada con varios tickets.
+- Un ticket pertenece a una categoría.
+- Un ticket puede contener varios comentarios.
+- Un comentario pertenece a un único ticket y tiene un único autor.
+- Un usuario puede recibir varias notificaciones.
+- Una notificación pertenece a un único usuario y a un único ticket.
+
+---
+
+## 9. Fuente de información
+
+Este documento se elaboró exclusivamente a partir del esquema Prisma proporcionado por el equipo:
+
+`prisma/schema.prisma`
+
+Los nombres, tipos, restricciones, valores predeterminados, relaciones e índices corresponden a las definiciones presentes en dicho esquema.
