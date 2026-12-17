@@ -29,6 +29,7 @@ import { AssignTaskDto } from './dto/assign-task.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
+import { MetricsService } from '../metrics/metrics.service.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -43,7 +44,54 @@ interface AuthenticatedRequest extends Request {
 @Controller('tasks')
 @UseGuards(JwtAuthGuard)
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) { }
+  constructor(private readonly tasksService: TasksService,
+    private readonly metricsService: MetricsService,
+  ) { }
+
+  @Get('metrics')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'AGENTE')
+
+  @ApiOperation({
+    summary: 'Consultar métricas del Help Desk',
+    description:
+      'Devuelve el total de tickets, agrupados por categoría y estado. Incluye categorías y estados que todavía no tienen tickets.',
+  })
+  @ApiOkResponse({
+    description: 'Métricas obtenidas correctamente.',
+    schema: {
+      example: {
+        totalTickets: 5,
+        ticketsByCategory: [
+          {
+            categoryId: 1,
+            categoryName: 'Hardware',
+            total: 3,
+          },
+          {
+            categoryId: 2,
+            categoryName: 'Software',
+            total: 2,
+          },
+        ],
+        ticketsByStatus: [
+          { status: 'OPEN', total: 2 },
+          { status: 'IN_PROGRESS', total: 1 },
+          { status: 'RESOLVED', total: 1 },
+          { status: 'CLOSED', total: 1 },
+        ],
+      },
+    },
+  })
+  @ApiUnauthorizedResponse({
+    description: 'No se proporcionó un token válido.',
+  })
+  @ApiForbiddenResponse({
+    description: 'Solo ADMIN y AGENTE pueden consultar las métricas.',
+  })
+  getMetrics() {
+    return this.metricsService.getMetrics();
+  }
 
   @Post()
   @ApiOperation({
