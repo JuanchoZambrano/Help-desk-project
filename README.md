@@ -35,10 +35,8 @@ Help Desk Interno un sistema donde un equipo de soporte puede recibir solicitude
 
 ### 1. Clonación completa de repositorio
 
-Clonación del repositorio desde la terminal local.
-
 ```bash
-$ git clone https://github.com/JuanchoZambrano/Help-desk-project
+git clone https://github.com/JuanchoZambrano/Help-desk-project
 cd [nombre-de-la-carpeta]
 ```
 
@@ -57,7 +55,7 @@ pnpm install
 cp .env.example .env
 ```
 
-Posterior a ello completa las variables de entorno con las reales tuyas.
+Completa las variables de entorno con las reales tuyas.
 
 ### 4. Migraciones de Base de datos y seeds
 
@@ -68,12 +66,12 @@ npx prisma db seed
 
 ### 5. Levantar el servidor
 
-> [!NOTE]
-> Estará disponible en: http://localhost:TU_PUERTO/api/docs
-
 ```bash
 pnpm run start:dev
 ```
+
+> [!NOTE]
+> Estará disponible en: http://localhost:TU_PUERTO/api/docs
 
 ## Decisiones de negocio
 
