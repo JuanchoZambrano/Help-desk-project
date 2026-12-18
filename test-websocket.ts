@@ -5,7 +5,7 @@ const socket = io('http://localhost:3000/notifications');
 socket.on('connect', () => {
   console.log('Conectado al servidor WebSocket');
 
-  socket.emit('register', 3, (response: any) => {
+  socket.emit('register', 4, (response: any) => {
     console.log('Respuesta del servidor:', response);
   });
 });
